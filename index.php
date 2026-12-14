@@ -152,5 +152,58 @@ Router::post('/api/payment/simulate-gateway', [PaymentController::class, 'simula
 Router::post('/api/payment/admin-verify', [PaymentController::class, 'adminVerify'], ['auth' => true]);
 Router::get('/api/payment/list', [PaymentController::class, 'listApi'], ['auth' => true]);
 
-// Dispatch incoming HTTP Request
-Router::dispatch();
+// Dispatch incoming HTTP Request with clean error boundary
+ob_start();
+try {
+    Router::dispatch();
+    ob_end_flush();
+} catch (\Throwable $e) {
+    if (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    $isDbError = str_contains($e->getMessage(), 'Database connection error');
+    http_response_code(500);
+    if (str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/api/')) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        exit;
+    }
+    ?>
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>AGRIVA - Database Setup Required</title>
+      <link rel="stylesheet" href="/assets/css/design-system.css">
+    </head>
+    <body style="background:#f8fafc; font-family: system-ui, -apple-system, sans-serif; margin:0; padding:2rem;">
+      <div style="max-width:680px; margin:3rem auto; background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:2rem; box-shadow:0 10px 25px rgba(0,0,0,0.06);">
+        <div style="display:inline-block; background:#fef3c7; color:#92400e; font-weight:700; font-size:0.78rem; padding:0.35rem 0.75rem; border-radius:999px; margin-bottom:1rem;">
+          CLOUD DATABASE SETUP REQUIRED
+        </div>
+        <h1 style="margin:0 0 0.75rem 0; font-size:1.6rem; color:#0f172a;">AGRIVA Cannot Connect to MySQL</h1>
+        <p style="color:#475569; line-height:1.6; margin-bottom:1.25rem;">
+          <?php if ($isDbError): ?>
+            Vercel hosts PHP serverless functions and does not include a local MySQL database on <code><?= htmlspecialchars(DB_HOST . ':' . DB_PORT) ?></code>.
+          <?php else: ?>
+            <?= htmlspecialchars($e->getMessage()) ?>
+          <?php endif; ?>
+        </p>
+        <div style="background:#f1f5f9; border-radius:10px; padding:1.1rem 1.25rem; margin-bottom:1.25rem; font-size:0.9rem; color:#1e293b;">
+          <strong>To connect your live Vercel site:</strong>
+          <ol style="margin:0.6rem 0 0 1.2rem; padding:0; line-height:1.7;">
+            <li>Create a free cloud MySQL database (e.g. <strong>TiDB Cloud</strong>, <strong>Aiven</strong>, or <strong>Railway</strong>).</li>
+            <li>In <strong>Vercel → Settings → Environment Variables</strong>, add: <code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASS</code> (and <code>DB_SSL=true</code> if TLS is required).</li>
+            <li>Click <strong>Redeploy</strong>. Tables &amp; seed data will auto-initialize on first visit.</li>
+          </ol>
+        </div>
+        <div style="font-size:0.82rem; color:#64748b; font-family:monospace; background:#f8fafc; padding:0.75rem; border-radius:8px; border:1px solid #e2e8f0;">
+          <?= htmlspecialchars($e->getMessage()) ?>
+        </div>
+      </div>
+    </body>
+    </html>
+    <?php
+    exit;
+}

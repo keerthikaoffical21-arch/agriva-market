@@ -24,6 +24,7 @@ class Database {
 
             try {
                 self::$instance = new PDO($dsn, DB_USER, DB_PASS, $options);
+                self::ensureSchemaIfEmpty(self::$instance);
             } catch (PDOException $e) {
                 // In production, log error. For dev, return clean message.
                 error_log("Database Connection Error: " . $e->getMessage());
@@ -48,5 +49,40 @@ class Database {
 
     public static function lastInsertId(): string {
         return self::getConnection()->lastInsertId();
+    }
+
+    /**
+     * Auto-import schema.sql & seed.sql once if connected to an empty cloud MySQL database.
+     */
+    private static function ensureSchemaIfEmpty(PDO $pdo): void {
+        static $checked = false;
+        if ($checked) return;
+        $checked = true;
+
+        if (DB_HOST === '127.0.0.1' && !getenv('VERCEL')) {
+            return;
+        }
+
+        try {
+            $hasUsers = $pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn();
+            if ($hasUsers) return;
+
+            $root = defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__, 2);
+            foreach ([$root . '/database/schema.sql', $root . '/database/seed.sql'] as $sqlFile) {
+                if (!file_exists($sqlFile)) continue;
+                $sql = file_get_contents($sqlFile);
+                $statements = array_filter(array_map('trim', explode(';', $sql)));
+                foreach ($statements as $rawStmt) {
+                    $stmt = preg_replace('!/\*.*?\*/!s', '', $rawStmt);
+                    $stmt = preg_replace('/^[\t ]*(--|#)[^\r\n]*/m', '', $stmt);
+                    $stmt = trim($stmt);
+                    if ($stmt !== '') {
+                        $pdo->exec($stmt);
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log("Auto Schema Init Error: " . $e->getMessage());
+        }
     }
 }
