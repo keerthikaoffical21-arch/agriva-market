@@ -22,41 +22,16 @@ $currentLang = Session::getLang();
 
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    window.AGRIVA_AUTH = {
+      isLoggedIn: <?= $isLoggedIn ? 'true' : 'false' ?>,
+      role: <?= json_encode($currentRole) ?>
+    };
+  </script>
 </head>
 <body class="lang-<?= $currentLang ?>">
 
-  <!-- 1. Quick Demo Switcher Bar (For testing all 5 roles seamlessly) -->
-  <div class="demo-role-bar">
-    <div class="demo-title">
-      <i class="fa-solid fa-bolt"></i>
-      <span>DEMO ROLE SWITCHER:</span>
-    </div>
-    <div class="demo-pills">
-      <button class="demo-pill <?= $currentRole === 'super_admin' ? 'active' : '' ?>" data-role="super_admin">
-        <i class="fa-solid fa-crown"></i> Super Admin
-      </button>
-      <button class="demo-pill <?= ($currentRole === 'staff' && ($currentUser['staff_profile']['department'] ?? '') === 'operations') ? 'active' : '' ?>" data-role="staff.ops@agriva.com">
-        <i class="fa-solid fa-headset"></i> Staff (Ops)
-      </button>
-      <button class="demo-pill <?= ($currentRole === 'staff' && ($currentUser['staff_profile']['department'] ?? '') === 'farmer_verification') ? 'active' : '' ?>" data-role="staff.verify@agriva.com">
-        <i class="fa-solid fa-user-check"></i> Staff (Verify)
-      </button>
-      <button class="demo-pill <?= ($currentRole === 'staff' && ($currentUser['staff_profile']['department'] ?? '') === 'finance') ? 'active' : '' ?>" data-role="staff.finance@agriva.com">
-        <i class="fa-solid fa-receipt"></i> Staff (Finance)
-      </button>
-      <button class="demo-pill <?= $currentRole === 'farmer' ? 'active' : '' ?>" data-role="farmer">
-        <i class="fa-solid fa-tractor"></i> Farmer (Selvam)
-      </button>
-      <button class="demo-pill <?= $currentRole === 'delivery_partner' ? 'active' : '' ?>" data-role="delivery_partner">
-        <i class="fa-solid fa-motorcycle"></i> Delivery Partner
-      </button>
-      <button class="demo-pill <?= $currentRole === 'customer' ? 'active' : '' ?>" data-role="customer">
-        <i class="fa-solid fa-basket-shopping"></i> Customer
-      </button>
-    </div>
-  </div>
-
-  <!-- 2. Primary Navigation Bar -->
+  <!-- Primary Navigation Bar -->
   <header class="agriva-navbar">
     <div class="container">
       <div class="nav-wrapper">
@@ -75,9 +50,14 @@ $currentLang = Session::getLang();
 
         <!-- Nav Links -->
         <ul class="nav-links">
-          <li><a href="/" class="nav-link"><i class="fa-solid fa-house"></i> <span data-i18n="nav_home">Home</span></a></li>
-          <li><a href="/catalog" class="nav-link"><i class="fa-solid fa-store"></i> <span data-i18n="nav_catalog">Browse Produce</span></a></li>
-          <li><a href="/catalog?organic_only=1" class="nav-link"><i class="fa-solid fa-leaf"></i> <span data-i18n="organic">100% Organic</span></a></li>
+          <?php 
+            $currUri = $_SERVER['REQUEST_URI'] ?? '/'; 
+            $isHome = ($currUri === '/' || $currUri === '');
+            $isProducts = (strpos($currUri, '/product') !== false || strpos($currUri, '/catalog') !== false);
+          ?>
+          <li><a href="/" class="nav-link <?= $isHome ? 'active' : '' ?>"><i class="fa-solid fa-house"></i> <span data-i18n="nav_home"><?= $currentLang === 'ta' ? 'முகப்பு' : 'Home' ?></span></a></li>
+          <li><a href="/products" class="nav-link <?= $isProducts ? 'active' : '' ?>"><i class="fa-solid fa-store"></i> <span data-i18n="nav_products"><?= $currentLang === 'ta' ? 'பொருட்கள்' : 'Products' ?></span></a></li>
+          <li><a href="/products?organic_only=1" class="nav-link"><i class="fa-solid fa-leaf"></i> <span data-i18n="organic"><?= $currentLang === 'ta' ? '100% இயற்கை' : '100% Organic' ?></span></a></li>
           <?php if ($isLoggedIn): ?>
             <?php if ($currentRole === 'customer'): ?>
               <li><a href="/customer/orders" class="nav-link"><i class="fa-solid fa-box"></i> <span data-i18n="nav_orders">My Orders</span></a></li>
@@ -90,6 +70,7 @@ $currentLang = Session::getLang();
               <li><a href="/staff/dashboard" class="nav-link"><i class="fa-solid fa-shield-halved"></i> <span>Staff Hub</span></a></li>
             <?php elseif ($currentRole === 'super_admin'): ?>
               <li><a href="/admin/dashboard" class="nav-link"><i class="fa-solid fa-gauge-high"></i> <span>Master Admin</span></a></li>
+              <li><a href="/staff/dashboard" class="nav-link"><i class="fa-solid fa-shield-halved"></i> <span>Staff Ops</span></a></li>
             <?php endif; ?>
           <?php endif; ?>
         </ul>
@@ -107,11 +88,18 @@ $currentLang = Session::getLang();
             <i class="fa-solid fa-moon"></i>
           </button>
 
-          <!-- Cart Link (Customer & Guest) -->
-          <a href="/cart" class="btn btn-outline btn-sm" title="View Cart">
-            <i class="fa-solid fa-cart-shopping"></i>
-            <span class="badge badge-warning nav-cart-badge" style="display: none;">0</span>
-          </a>
+          <!-- Cart Link (Logged-in users only) -->
+          <?php if ($isLoggedIn): ?>
+            <a href="/cart" class="btn btn-outline btn-sm" title="View Cart">
+              <i class="fa-solid fa-cart-shopping"></i>
+              <span class="badge badge-warning nav-cart-badge" style="display: none;">0</span>
+            </a>
+          <?php else: ?>
+            <a href="/login?redirect=/checkout" class="btn btn-outline btn-sm" title="Login to Purchase">
+              <i class="fa-solid fa-lock"></i>
+              <span style="font-size: 0.78rem;">Cart</span>
+            </a>
+          <?php endif; ?>
 
           <!-- User Session Action -->
           <?php if ($isLoggedIn): ?>
@@ -131,8 +119,10 @@ $currentLang = Session::getLang();
     </div>
   </header>
 
-  <!-- Floating Cart Trigger -->
-  <div class="floating-cart-btn" onclick="window.location.href='/cart'" title="View Harvest Cart">
-    <i class="fa-solid fa-basket-shopping fa-xl"></i>
-    <span class="cart-counter">0</span>
-  </div>
+  <!-- Floating Cart Trigger (Logged-in users only) -->
+  <?php if ($isLoggedIn): ?>
+    <div class="floating-cart-btn" onclick="window.location.href='/cart'" title="View Harvest Cart">
+      <i class="fa-solid fa-basket-shopping fa-xl"></i>
+      <span class="cart-counter">0</span>
+    </div>
+  <?php endif; ?>

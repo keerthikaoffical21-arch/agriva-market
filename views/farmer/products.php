@@ -110,7 +110,7 @@ require_once __DIR__ . '/../layout/header.php';
 
       <div class="form-group">
         <label class="form-label">Image URL</label>
-        <input type="url" name="image_url" class="form-control" value="https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80">
+        <input type="text" name="image_url" class="form-control" value="/assets/images/products/tomatoes.jpg">
       </div>
 
       <div class="form-group" style="margin-bottom: 1.5rem;">

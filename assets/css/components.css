@@ -2,17 +2,18 @@
    AGRIVA UI Components Stylesheet
    ========================================================================== */
 
-/* 1. Hero Section & Animated Farm Backdrop */
+/* 1. Hero Section & Real Farming Backdrop */
 .hero-section {
   position: relative;
-  min-height: 560px;
-  background: linear-gradient(135deg, rgba(8, 56, 41, 0.92) 0%, rgba(14, 91, 66, 0.85) 100%),
-              url('https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat;
+  min-height: 580px;
+  background: linear-gradient(180deg, rgba(7, 30, 20, 0.52) 0%, rgba(10, 36, 24, 0.42) 50%, rgba(6, 24, 16, 0.75) 100%),
+              url('/assets/images/farm-hero-bg.jpg') center/cover no-repeat;
   display: flex;
   align-items: center;
   color: #ffffff;
-  padding: 4rem 0;
+  padding: 4.5rem 0;
   overflow: hidden;
+  box-shadow: inset 0 -40px 50px -20px rgba(0, 0, 0, 0.4);
 }
 
 .hero-video-bg {
@@ -22,9 +23,129 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.35;
+  opacity: 0.15;
   mix-blend-mode: overlay;
   pointer-events: none;
+}
+
+/* DriftWall 3D Animated Produce Wall */
+.hero-drift-wall-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.22;
+}
+
+.drift-wall-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+.drift-wall-stage {
+  position: absolute;
+  top: -20%;
+  transform-style: preserve-3d;
+  display: flex;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.drift-wall-column {
+  display: flex;
+  flex-direction: column;
+  animation-name: driftWallScroll;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes driftWallScroll {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
+}
+
+.drift-pause-hover:hover {
+  animation-play-state: paused;
+}
+
+.drift-wall-tile {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: rgba(14, 91, 66, 0.4);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  pointer-events: auto;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.drift-wall-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s ease;
+}
+
+.drift-wall-tile:hover img {
+  transform: scale(1.08);
+}
+
+.drift-tile-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 0, 16, 0.1) 0%, rgba(6, 0, 16, 0.85) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0.6rem 0.75rem;
+}
+
+.drift-tile-tag {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #fbbf24;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.15rem;
+}
+
+.drift-tile-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drift-wall-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.drift-wall-fade-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
 }
 
 .hero-content {

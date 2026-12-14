@@ -5,13 +5,25 @@
 const AgrivaCart = {
   items: JSON.parse(localStorage.getItem('agriva_cart') || '[]'),
 
+  isAuthenticated() {
+    return Boolean(window.AGRIVA_AUTH && window.AGRIVA_AUTH.isLoggedIn);
+  },
+
+  requireAuthRedirect() {
+    const current = encodeURIComponent(window.location.pathname + window.location.search);
+    AgrivaApp.showToast('error', 'Login Required', 'Please login to purchase produce on AGRIVA.');
+    setTimeout(() => {
+      window.location.href = `/login?redirect=${current}`;
+    }, 700);
+  },
+
   init() {
     this.updateBadge();
     this.bindEvents();
   },
 
   getItems() {
-    return this.items;
+    return this.isAuthenticated() ? this.items : [];
   },
 
   save() {
@@ -21,6 +33,10 @@ const AgrivaCart = {
   },
 
   addItem(productId, title, price, unit = 'kg', image = '', qty = 1) {
+    if (!this.isAuthenticated()) {
+      this.requireAuthRedirect();
+      return;
+    }
     productId = parseInt(productId);
     qty = parseFloat(qty) || 1;
 
@@ -43,6 +59,10 @@ const AgrivaCart = {
   },
 
   buyNow(productId, title, price, unit = 'kg', image = '') {
+    if (!this.isAuthenticated()) {
+      this.requireAuthRedirect();
+      return;
+    }
     this.items = [{
       product_id: parseInt(productId),
       title: title,
@@ -92,7 +112,7 @@ const AgrivaCart = {
 
   updateBadge() {
     const badges = document.querySelectorAll('.cart-counter, .nav-cart-badge');
-    const count = this.getCount();
+    const count = this.isAuthenticated() ? this.getCount() : 0;
     badges.forEach(b => {
       b.textContent = count;
       b.style.display = count > 0 ? 'inline-flex' : 'none';

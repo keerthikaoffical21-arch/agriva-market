@@ -40,3 +40,10 @@ define('UPLOADS_PATH', ROOT_PATH . '/public/uploads');
 if (!defined('DEFAULT_LANG')) {
     define('DEFAULT_LANG', 'en');
 }
+
+// Payment & UPI Configuration
+define('AGRIVA_UPI_ID', getenv('AGRIVA_UPI_ID') ?: 'agriva.harvest@okaxis');
+define('AGRIVA_UPI_PAYEE_NAME', getenv('AGRIVA_UPI_PAYEE_NAME') ?: 'AGRIVA Marketplace');
+define('AGRIVA_MERCHANT_CODE', getenv('AGRIVA_MERCHANT_CODE') ?: 'AGRIVA5499');
+define('PAYMENT_GATEWAY_MODE', getenv('PAYMENT_GATEWAY_MODE') ?: 'sandbox'); // 'sandbox' (test/demo) or 'live'
+define('PAYMENT_SESSION_TIMEOUT_MINS', 20);

@@ -24,13 +24,30 @@ try {
     // Step 3: Connect to the specific database
     $pdo->exec("USE `$dbname`;");
 
-    // Step 4: Import schema.sql
+    // Step 4: Import schema.sql statement by statement
     $schemaFile = __DIR__ . '/schema.sql';
     if (!file_exists($schemaFile)) {
         throw new Exception("schema.sql not found at $schemaFile");
     }
+    $pdo->exec("SET FOREIGN_KEY_CHECKS = 0;");
     $schemaSql = file_get_contents($schemaFile);
-    $pdo->exec($schemaSql);
+    $schemaStatements = array_filter(array_map('trim', explode(';', $schemaSql)));
+    foreach ($schemaStatements as $index => $rawStmt) {
+        // Strip SQL comments
+        $stmt = preg_replace('!/\*.*?\*/!s', '', $rawStmt);
+        $stmt = preg_replace('/^[\t ]*(--|#)[^\r\n]*/m', '', $stmt);
+        $stmt = trim($stmt);
+        if (empty($stmt)) continue;
+
+        try {
+            $pdo->exec($stmt);
+        } catch (PDOException $ex) {
+            echo "[!] Failed at schema statement #" . ($index + 1) . ":\n" . substr($stmt, 0, 120) . "...\n";
+            echo "Error: " . $ex->getMessage() . "\n";
+            throw $ex;
+        }
+    }
+    $pdo->exec("SET FOREIGN_KEY_CHECKS = 1;");
     echo "[✓] Schema imported successfully.\n";
 
     // Step 5: Import seed.sql statement by statement
@@ -40,12 +57,16 @@ try {
     }
     $seedSql = file_get_contents($seedFile);
     $statements = array_filter(array_map('trim', explode(';', $seedSql)));
-    foreach ($statements as $index => $stmt) {
-        if (empty($stmt) || strpos($stmt, '--') === 0) continue;
+    foreach ($statements as $index => $rawStmt) {
+        $stmt = preg_replace('!/\*.*?\*/!s', '', $rawStmt);
+        $stmt = preg_replace('/^[\t ]*(--|#)[^\r\n]*/m', '', $stmt);
+        $stmt = trim($stmt);
+        if (empty($stmt)) continue;
+
         try {
             $pdo->exec($stmt);
         } catch (PDOException $ex) {
-            echo "[!] Failed at statement #" . ($index + 1) . ":\n" . substr($stmt, 0, 120) . "...\n";
+            echo "[!] Failed at seed statement #" . ($index + 1) . ":\n" . substr($stmt, 0, 120) . "...\n";
             echo "Error: " . $ex->getMessage() . "\n";
             throw $ex;
         }

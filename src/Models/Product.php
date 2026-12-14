@@ -7,9 +7,52 @@ use PDO;
 
 class Product {
     /**
+     * Ensure daily availability records exist for today.
+     * If no records exist for today's date, automatically roll forward from the most recent availability.
+     */
+    public static function ensureTodayAvailability(): void {
+        static $checked = false;
+        if ($checked) return;
+        $checked = true;
+
+        try {
+            $db = Database::getConnection();
+            $today = date('Y-m-d');
+            $stmt = $db->prepare("SELECT COUNT(*) FROM product_daily_availability WHERE availability_date = :today");
+            $stmt->execute([':today' => $today]);
+            if ((int)$stmt->fetchColumn() === 0) {
+                // Check if any previous records exist to roll forward
+                $countTotal = (int)$db->query("SELECT COUNT(*) FROM product_daily_availability")->fetchColumn();
+                if ($countTotal > 0) {
+                    $db->exec("
+                        INSERT INTO product_daily_availability (product_id, availability_date, daily_price, available_qty, remaining_qty, is_available, harvest_time_notes, harvest_time_notes_ta)
+                        SELECT product_id, CURDATE(), daily_price, available_qty, available_qty, 1, harvest_time_notes, harvest_time_notes_ta
+                        FROM product_daily_availability
+                        WHERE availability_date = (SELECT MAX(availability_date) FROM product_daily_availability)
+                        ON DUPLICATE KEY UPDATE 
+                            remaining_qty = VALUES(remaining_qty),
+                            is_available = 1
+                    ");
+                } else {
+                    // Seed from base products
+                    $db->exec("
+                        INSERT INTO product_daily_availability (product_id, availability_date, daily_price, available_qty, remaining_qty, is_available, harvest_time_notes, harvest_time_notes_ta)
+                        SELECT id, CURDATE(), base_price, 50.00, 50.00, 1, 'Harvested Fresh Today', 'இன்று புதியதாக அறுவடை செய்யப்பட்டது'
+                        FROM products
+                        ON DUPLICATE KEY UPDATE is_available = 1
+                    ");
+                }
+            }
+        } catch (\Throwable $e) {
+            // Silently fallback without disrupting request
+        }
+    }
+
+    /**
      * Get all active products with today's live price and availability
      */
     public static function getAllAvailable(array $filters = []): array {
+        self::ensureTodayAvailability();
         $db = Database::getConnection();
         $today = date('Y-m-d');
 
@@ -55,8 +98,12 @@ class Product {
         }
 
         if (!empty($filters['search'])) {
-            $sql .= " AND (p.title_en LIKE :search OR p.title_ta LIKE :search OR fm.farm_name LIKE :search OR fm.district LIKE :search)";
-            $params[':search'] = '%' . $filters['search'] . '%';
+            $sql .= " AND (p.title_en LIKE :search_1 OR p.title_ta LIKE :search_2 OR fm.farm_name LIKE :search_3 OR fm.district LIKE :search_4)";
+            $searchVal = '%' . $filters['search'] . '%';
+            $params[':search_1'] = $searchVal;
+            $params[':search_2'] = $searchVal;
+            $params[':search_3'] = $searchVal;
+            $params[':search_4'] = $searchVal;
         }
 
         if (!empty($filters['max_price'])) {
@@ -93,6 +140,7 @@ class Product {
      * Get single product detail by ID with full farmer & farm information
      */
     public static function getById(int $id): ?array {
+        self::ensureTodayAvailability();
         $db = Database::getConnection();
         $today = date('Y-m-d');
 
@@ -133,6 +181,7 @@ class Product {
      * Get products by Farmer ID
      */
     public static function getByFarmer(int $farmerId): array {
+        self::ensureTodayAvailability();
         $db = Database::getConnection();
         $today = date('Y-m-d');
 
@@ -238,7 +287,7 @@ class Product {
             ':unit' => $data['unit'] ?? 'kg',
             ':uval' => $data['unit_value'] ?? '1 kg',
             ':price' => $data['base_price'],
-            ':img' => $data['image_url'] ?? 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80',
+            ':img' => !empty($data['image_url']) ? $data['image_url'] : '/assets/images/products/tomatoes.jpg',
             ':org' => !empty($data['is_organic']) ? 1 : 0,
             ':fresh' => $data['harvest_freshness_hours'] ?? 24,
             ':shelf' => $data['shelf_life_days'] ?? 3,

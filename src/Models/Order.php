@@ -13,6 +13,7 @@ class Order {
      */
     public static function createOrder(int $customerId, array $items, string $fulfillmentType, array $deliveryData, string $paymentMethod): array {
         $db = Database::getConnection();
+        Product::ensureTodayAvailability();
         $today = date('Y-m-d');
 
         if (empty($items)) {
@@ -98,7 +99,7 @@ class Order {
                 $deliveryFee = BASE_DELIVERY_FEE;
                 $platformFee = PLATFORM_SERVICE_FEE;
                 if ($paymentMethod === 'online_card_upi') {
-                    $paymentStatus = 'paid';
+                    $paymentStatus = 'initiated';
                 }
             } else {
                 // Self Pickup: Direct payment to farmer, 0 delivery fee, 0 platform fee
@@ -251,17 +252,27 @@ class Order {
             }
 
             // 6. Record Payment
+            $payTxnRef = 'AGR-TXN-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(4)));
+            $payChannel = ($paymentMethod === 'online_card_upi') ? 'upi_qr' : (($paymentMethod === 'cash_on_delivery') ? 'cash_on_delivery' : 'direct_farmer_cash_upi');
+            $payStatus = ($paymentMethod === 'online_card_upi') ? 'initiated' : (($paymentMethod === 'cash_on_delivery') ? 'pending' : 'paid');
+
             $payStmt = $db->prepare("
-                INSERT INTO payments (order_id, transaction_reference, payment_channel, amount, status, paid_at)
-                VALUES (:oid, :txref, :pchan, :amt, :pstat, :pdate)
+                INSERT INTO payments (
+                    order_id, transaction_reference, payment_channel, payment_method,
+                    amount, status, verification_status, paid_at
+                ) VALUES (
+                    :oid, :txref, :pchan, :pmeth, :amt, :pstat, :vstat, :pdate
+                )
             ");
             $payStmt->execute([
                 ':oid' => $masterOrderId,
-                ':txref' => 'TXN_' . strtoupper(bin2hex(random_bytes(6))),
-                ':pchan' => $paymentMethod === 'online_card_upi' ? 'gateway_simulated' : ($paymentMethod === 'cash_on_delivery' ? 'cash_on_delivery' : 'direct_farmer_cash_upi'),
+                ':txref' => $payTxnRef,
+                ':pchan' => $payChannel,
+                ':pmeth' => $paymentMethod,
                 ':amt' => $grandTotal,
-                ':pstat' => $paymentStatus === 'paid' ? 'successful' : 'initiated',
-                ':pdate' => $paymentStatus === 'paid' ? date('Y-m-d H:i:s') : null
+                ':pstat' => $payStatus,
+                ':vstat' => 'unverified',
+                ':pdate' => ($payStatus === 'paid' ? date('Y-m-d H:i:s') : null)
             ]);
 
             // 7. Notify Customer
@@ -295,8 +306,11 @@ class Order {
                 'order_id' => $masterOrderId,
                 'order_number' => $orderNumber,
                 'total_amount' => $grandTotal,
-                'message_en' => 'Order placed successfully!',
-                'message_ta' => 'ஆர்டர் வெற்றிகரமாக பதிவு செய்யப்பட்டது!'
+                'payment_method' => $paymentMethod,
+                'payment_status' => $paymentStatus,
+                'requires_online_payment' => ($paymentMethod === 'online_card_upi'),
+                'message_en' => ($paymentMethod === 'online_card_upi') ? "Order #$orderNumber created! Please complete payment." : "Order placed successfully! (#$orderNumber)",
+                'message_ta' => ($paymentMethod === 'online_card_upi') ? "ஆர்டர் #$orderNumber உருவாக்கப்பட்டது! கட்டணத்தை செலுத்தவும்." : "ஆர்டர் வெற்றிகரமாக பதிவு செய்யப்பட்டது! (#$orderNumber)"
             ];
 
         } catch (Exception $e) {
@@ -317,13 +331,21 @@ class Order {
                 c.default_address as customer_address, c.city as customer_city,
                 u.full_name as customer_name, u.phone as customer_phone, u.email as customer_email,
                 d.id as delivery_id, d.delivery_status, d.delivery_handover_otp, d.partner_fee_payout,
-                dp.partner_code, du.full_name as delivery_partner_name, du.phone as delivery_partner_phone
+                d.estimated_distance_km, d.assigned_at, d.picked_up_at, d.delivered_at,
+                dp.partner_code, dp.vehicle_type, dp.vehicle_number,
+                du.full_name as delivery_partner_name, du.phone as delivery_partner_phone,
+                p.transaction_reference as payment_txn_ref, p.utr_number as payment_utr,
+                p.payment_channel, p.verification_status as payment_verification_status,
+                p.payer_name as payment_payer_name, p.paid_at as payment_paid_at
             FROM orders o
             JOIN customers c ON o.customer_id = c.id
             JOIN users u ON c.user_id = u.id
             LEFT JOIN deliveries d ON d.order_id = o.id
             LEFT JOIN delivery_partners dp ON d.delivery_partner_id = dp.id
             LEFT JOIN users du ON dp.user_id = du.id
+            LEFT JOIN payments p ON p.id = (
+                SELECT p2.id FROM payments p2 WHERE p2.order_id = o.id ORDER BY p2.id DESC LIMIT 1
+            )
             WHERE o.id = :oid
             LIMIT 1
         ");

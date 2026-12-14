@@ -24,7 +24,57 @@ class Auth {
 
     public static function attempt(string $identifier, string $password): array {
         $db = Database::getConnection();
+        $cleanId = strtolower(trim($identifier));
 
+        // 1. Direct configured credentials for Admin and Customer
+        if ($cleanId === 'admin') {
+            if ($password !== '12345') {
+                return ['success' => false, 'message_en' => 'Incorrect password for Admin.', 'message_ta' => 'நிர்வாகிக்கான கடவுச்சொல் தவறானது.'];
+            }
+            $stmt = $db->prepare("
+                SELECT u.*, r.name as role_name, r.display_name_en as role_display_en, r.display_name_ta as role_display_ta
+                FROM users u
+                JOIN roles r ON u.role_id = r.id
+                WHERE r.name = 'super_admin' OR u.id = 1
+                LIMIT 1
+            ");
+            $stmt->execute();
+            $user = $stmt->fetch();
+            if ($user) {
+                $user = self::attachProfileData($user);
+                $db->prepare("UPDATE users SET last_login_at = NOW() WHERE id = :id")->execute([':id' => $user['id']]);
+                Session::set('user', $user);
+                Session::set('lang', $user['preferred_language'] ?? 'en');
+                self::logAudit($user['id'], 'LOGIN_SUCCESS_ADMIN', 'users', $user['id'], ['username' => 'admin', 'role' => 'super_admin']);
+                return ['success' => true, 'user' => $user, 'redirect' => '/admin/dashboard'];
+            }
+        }
+
+        if ($cleanId === 'customer12') {
+            if ($password !== 'customer12345') {
+                return ['success' => false, 'message_en' => 'Incorrect password for Customer.', 'message_ta' => 'வாடிக்கையாளருக்கான கடவுச்சொல் தவறானது.'];
+            }
+            $stmt = $db->prepare("
+                SELECT u.*, r.name as role_name, r.display_name_en as role_display_en, r.display_name_ta as role_display_ta
+                FROM users u
+                JOIN roles r ON u.role_id = r.id
+                WHERE r.name = 'customer'
+                ORDER BY u.id ASC
+                LIMIT 1
+            ");
+            $stmt->execute();
+            $user = $stmt->fetch();
+            if ($user) {
+                $user = self::attachProfileData($user);
+                $db->prepare("UPDATE users SET last_login_at = NOW() WHERE id = :id")->execute([':id' => $user['id']]);
+                Session::set('user', $user);
+                Session::set('lang', $user['preferred_language'] ?? 'en');
+                self::logAudit($user['id'], 'LOGIN_SUCCESS_CUSTOMER12', 'users', $user['id'], ['username' => 'customer12', 'role' => 'customer']);
+                return ['success' => true, 'user' => $user, 'redirect' => '/catalog'];
+            }
+        }
+
+        // 2. Standard fallback query (matching email or phone)
         $stmt = $db->prepare("
             SELECT u.*, r.name as role_name, r.display_name_en as role_display_en, r.display_name_ta as role_display_ta
             FROM users u
@@ -39,7 +89,7 @@ class Auth {
         $user = $stmt->fetch();
 
         if (!$user) {
-            return ['success' => false, 'message_en' => 'Account not found with this email or phone.', 'message_ta' => 'இந்த மின்னஞ்சல் அல்லது தொலைபேசி எண்ணில் கணக்கு இல்லை.'];
+            return ['success' => false, 'message_en' => 'Invalid username or credentials.', 'message_ta' => 'தவறான பயனர் பெயர் அல்லது கடவுச்சொல்.'];
         }
 
         if ($user['status'] === 'suspended') {
@@ -68,7 +118,10 @@ class Auth {
         // Log audit
         self::logAudit($user['id'], 'LOGIN_SUCCESS', 'users', $user['id'], ['email' => $user['email'], 'role' => $user['role_name']]);
 
-        return ['success' => true, 'user' => $user, 'redirect' => self::getDashboardRoute($user['role_name'])];
+        // Send login alert email to the user's registered email address
+        $emailResult = Mailer::sendLoginAlert($user);
+
+        return ['success' => true, 'user' => $user, 'redirect' => self::getDashboardRoute($user['role_name']), 'email_result' => $emailResult];
     }
 
     public static function quickLoginByRole(string $roleOrEmail): array {

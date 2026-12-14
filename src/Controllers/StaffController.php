@@ -7,6 +7,7 @@ use Agriva\Core\Database;
 use Agriva\Models\User;
 use Agriva\Models\Settlement;
 use Agriva\Models\Delivery;
+use Agriva\Models\Payment;
 
 class StaffController {
     public function dashboard(): void {
@@ -15,6 +16,7 @@ class StaffController {
 
         $farmers = User::getAllFarmers();
         $settlements = Settlement::getAll();
+        $payments = Payment::getAll(['limit' => 50]);
         $recentOrders = $db->query("SELECT o.*, u.full_name as customer_name FROM orders o JOIN customers c ON o.customer_id = c.id JOIN users u ON c.user_id = u.id ORDER BY o.id DESC LIMIT 15")->fetchAll();
         $activeDeliveries = $db->query("SELECT d.*, o.order_number, u.full_name as customer_name, du.full_name as partner_name FROM deliveries d JOIN orders o ON d.order_id = o.id JOIN customers c ON o.customer_id = c.id JOIN users u ON c.user_id = u.id LEFT JOIN delivery_partners dp ON d.delivery_partner_id = dp.id LEFT JOIN users du ON dp.user_id = du.id WHERE d.delivery_status != 'delivered' ORDER BY d.id DESC")->fetchAll();
         $deliveryPartners = $db->query("SELECT dp.*, u.full_name, u.phone, u.status FROM delivery_partners dp JOIN users u ON dp.user_id = u.id ORDER BY dp.is_online DESC, dp.id DESC")->fetchAll();
@@ -24,6 +26,7 @@ class StaffController {
             'permissions' => $user['permissions'] ?? [],
             'farmers' => $farmers,
             'settlements' => $settlements,
+            'payments' => $payments,
             'recentOrders' => $recentOrders,
             'activeDeliveries' => $activeDeliveries,
             'deliveryPartners' => $deliveryPartners

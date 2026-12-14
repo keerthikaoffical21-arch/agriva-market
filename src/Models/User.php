@@ -32,7 +32,7 @@ class User {
                 ':pw' => password_hash($data['password'], PASSWORD_BCRYPT),
                 ':fn' => $data['full_name'],
                 ':lang' => $data['language'] ?? 'en',
-                ':avatar' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'
+                ':avatar' => '/assets/images/farmers/farmer-selvam.jpg'
             ]);
 
             $userId = (int)$db->lastInsertId();
@@ -86,7 +86,7 @@ class User {
                 ':pw' => password_hash($data['password'], PASSWORD_BCRYPT),
                 ':fn' => $data['full_name'],
                 ':lang' => $data['language'] ?? 'ta',
-                ':avatar' => 'https://images.unsplash.com/photo-1595273670150-bd0c3c392e46?auto=format&fit=crop&w=200&q=80'
+                ':avatar' => '/assets/images/farmers/farmer-selvam.jpg'
             ]);
 
             $userId = (int)$db->lastInsertId();
@@ -129,7 +129,7 @@ class User {
                 ':org' => !empty($data['is_organic_certified']) ? 1 : 0,
                 ':cert' => $data['organic_cert_number'] ?? '',
                 ':instr' => $data['pickup_instructions'] ?? 'Contact farmer on phone before arrival.',
-                ':banner' => 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1200&q=80'
+                ':banner' => '/assets/images/farmers/farm-banner-1.jpg'
             ]);
 
             Auth::logAudit($userId, 'REGISTER_FARMER', 'farmers', $farmerId, ['farm' => $data['farm_name']]);

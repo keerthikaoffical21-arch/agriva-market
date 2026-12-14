@@ -1,6 +1,7 @@
 <?php
 namespace Agriva\Controllers;
 
+use Agriva\Core\Auth;
 use Agriva\Core\Response;
 use Agriva\Models\Product;
 
@@ -9,6 +10,10 @@ class CartController {
      * Validate cart items with real-time live daily pricing and remaining stock
      */
     public static function validateCart(): void {
+        if (!Auth::isLoggedIn()) {
+            Response::error('Please login to access your cart and purchase items.', 'பொருட்களை வாங்க தயவுசெய்து உள்நுழையவும்.', [], 401);
+        }
+
         $raw = file_get_contents('php://input');
         $data = json_decode($raw, true) ?? $_POST;
         $items = $data['items'] ?? [];

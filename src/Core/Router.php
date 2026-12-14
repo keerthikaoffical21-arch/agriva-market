@@ -70,6 +70,7 @@ class Router {
                         if (str_starts_with($requestUri, '/api/')) {
                             Response::error('Unauthorized for your role.', 'உங்கள் பதவிக்கு இந்த அனுமதி இல்லை.', [], 403);
                         }
+                        http_response_code(403);
                         Response::render('errors/403', ['message' => 'Access Denied: Role Not Permitted']);
                     }
                 }
@@ -80,6 +81,7 @@ class Router {
                         if (str_starts_with($requestUri, '/api/')) {
                             Response::error('Permission denied.', 'இந்த அனுமதி உங்களுக்கு இல்லை.', [], 403);
                         }
+                        http_response_code(403);
                         Response::render('errors/403', ['message' => 'Access Denied: Missing Permission ' . $options['permission']]);
                     }
                 }
@@ -95,14 +97,14 @@ class Router {
                 // Execute handler
                 $handler = $route['handler'];
                 if (is_callable($handler)) {
-                    call_user_func_array($handler, $params);
+                    call_user_func_array($handler, array_values($params));
                     return;
                 }
 
                 if (is_array($handler) && count($handler) === 2) {
                     [$class, $action] = $handler;
                     $controller = new $class();
-                    call_user_func_array([$controller, $action], $params);
+                    call_user_func_array([$controller, $action], array_values($params));
                     return;
                 }
 

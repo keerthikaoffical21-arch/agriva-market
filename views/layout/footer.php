@@ -29,10 +29,8 @@
           <h4 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin-bottom: 1.25rem; text-transform: uppercase; letter-spacing: 0.05em;">Portals</h4>
           <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.9rem;">
             <li><a href="/login" style="color: rgba(255, 255, 255, 0.75);">Customer Login</a></li>
+            <li><a href="/login" style="color: rgba(255, 255, 255, 0.75);">Admin & Staff Portal</a></li>
             <li><a href="/register?role=farmer" style="color: rgba(255, 255, 255, 0.75);">Farmer Registration</a></li>
-            <li><a href="/login?role=delivery_partner" style="color: rgba(255, 255, 255, 0.75);">Delivery Partner App</a></li>
-            <li><a href="/login?role=staff" style="color: rgba(255, 255, 255, 0.75);">Staff Operations</a></li>
-            <li><a href="/login?role=super_admin" style="color: rgba(255, 255, 255, 0.75);">Super Admin</a></li>
           </ul>
         </div>
 
@@ -65,5 +63,6 @@
   <script src="/assets/js/i18n.js"></script>
   <script src="/assets/js/app.js"></script>
   <script src="/assets/js/cart.js"></script>
+  <script src="/assets/js/drift-wall.js"></script>
 </body>
 </html>

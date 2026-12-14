@@ -11,6 +11,7 @@ const AgrivaI18n = {
     'brand_name': { en: 'AGRIVA', ta: 'அக்ரிவா' },
     'tagline': { en: 'Direct from Nature to Your Doorstep', ta: 'இயற்கையின் மடியிலிருந்து உங்கள் இல்லத்திற்கு' },
     'nav_home': { en: 'Home', ta: 'முகப்பு' },
+    'nav_products': { en: 'Products', ta: 'பொருட்கள்' },
     'nav_catalog': { en: 'Browse Produce', ta: 'பண்ணைப் பொருட்கள்' },
     'nav_farmers': { en: 'Partner Farmers', ta: 'விவசாயிகள்' },
     'nav_how_it_works': { en: 'How it Works', ta: 'செயல்படும் முறை' },
@@ -54,6 +55,21 @@ const AgrivaI18n = {
     'online_payment': { en: 'Online Payment (UPI, Cards, NetBanking)', ta: 'ஆன்லைன் கட்டணம் (UPI, கார்டுகள்)' },
     'cash_on_delivery': { en: 'Cash on Delivery (COD)', ta: 'பொருளைப் பெற்று பணம் செலுத்துதல்' },
     'place_order_btn': { en: 'Confirm & Place Order', ta: 'ஆர்டரை உறுதி செய்க' },
+
+    // Online Payment Module
+    'pay_title': { en: 'Complete Online Payment', ta: 'ஆன்லைன் கட்டணத்தை முடிக்கவும்' },
+    'pay_escrow': { en: 'AGRIVA Secure Escrow Gateway', ta: 'AGRIVA பாதுகாப்பான கட்டண வாயில்' },
+    'pay_security_note': { en: '256-Bit SSL Encrypted • Direct Farmer Remittance • Zero Middlemen', ta: '256-பிட் SSL பாதுகாப்பு • விவசாயிகளுக்கு நேரடி பட்டுவாடா • இடைத்தரகர்கள் இல்லை' },
+    'pay_live_status': { en: 'Live Payment Status', ta: 'நேரலை கட்டண நிலை' },
+    'pay_tab_qr': { en: 'Instant UPI QR Code', ta: 'உடனடி UPI QR குறியீடு' },
+    'pay_tab_sandbox': { en: 'Test Gateway (Sandbox Demo)', ta: 'பரிசோதனை வாயில் (டெமோ)' },
+    'pay_scan_title': { en: 'Scan & Pay Any UPI App', ta: 'எந்தவொரு UPI செயலியிலும் ஸ்கேன் செய்யவும்' },
+    'pay_vpa_label': { en: 'Configured AGRIVA VPA / UPI ID', ta: 'அக்ரிவா UPI முகவரி' },
+    'pay_open_app': { en: 'Open in UPI App (GPay / PhonePe / Paytm)', ta: 'UPI செயலியில் திறக்கவும்' },
+    'pay_submit_step': { en: 'Step 2: Submit 12-Digit UPI Reference (UTR)', ta: 'படி 2: 12 இலக்க UPI குறிப்பு எண்ணை (UTR) உள்ளிடவும்' },
+    'pay_completed_btn': { en: 'I Have Completed Payment', ta: 'நான் கட்டணம் செலுத்திவிட்டேன்' },
+    'pay_invoice_summary': { en: 'Order Invoice Summary', ta: 'ஆர்டர் விலைப்பட்டியல் சுருக்கம்' },
+    'pay_exact_amount': { en: 'Exact Payable Amount', ta: 'செலுத்த வேண்டிய துல்லியமான தொகை' },
 
     // Notifications & Messages
     'login_success': { en: 'Login Successful! Welcome back.', ta: 'உள்நுழைவு வெற்றிகரமாக முடிந்தது! நல்வரவு.' },

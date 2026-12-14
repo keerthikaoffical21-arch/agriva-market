@@ -1,8 +1,13 @@
 <?php
-require_once __DIR__ . '/layout/header.php';
-
 use Agriva\Core\Auth;
+use Agriva\Core\Response;
 use Agriva\Core\Session;
+
+if (!Auth::isLoggedIn()) {
+    Response::redirect('/login?redirect=/checkout');
+}
+
+require_once __DIR__ . '/layout/header.php';
 
 $user = Auth::user();
 $isLoggedIn = Auth::isLoggedIn();
@@ -165,9 +170,9 @@ $customerProfile = $user['customer_profile'] ?? [];
             <i class="fa-solid fa-lock"></i> Confirm & Place Order
           </button>
         <?php else: ?>
-          <button type="button" class="btn btn-accent btn-lg" style="width: 100%;" onclick="AgrivaApp.quickLogin('customer')">
-            <i class="fa-solid fa-user-plus"></i> Login to Place Order
-          </button>
+          <a href="/login?redirect=/checkout" class="btn btn-accent btn-lg" style="width: 100%; text-align: center;">
+            <i class="fa-solid fa-right-to-bracket"></i> Login to Place Order
+          </a>
         <?php endif; ?>
 
         <p style="font-size: 0.75rem; color: var(--color-text-muted); text-align: center; margin-top: 1rem;">
@@ -318,8 +323,8 @@ async function submitCheckout() {
       AgrivaCart.clear();
       AgrivaApp.showToast('success', 'Order Placed!', data.message);
       setTimeout(() => {
-        window.location.href = `/orders/${data.order_id}`;
-      }, 800);
+        window.location.href = data.redirect || `/orders/${data.order_id}`;
+      }, 700);
     } else {
       AgrivaApp.showToast('error', 'Checkout Error', data.message);
       btn.disabled = false;

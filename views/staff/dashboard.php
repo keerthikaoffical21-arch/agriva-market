@@ -155,6 +155,110 @@ $dept = $staff['department'] ?? 'operations';
         </table>
       </div>
     </div>
+
+    <!-- Module 2B: Customer Online Payments & Escrow Verification Queue -->
+    <div class="card" style="margin-bottom: 2.5rem; border-top: 4px solid var(--color-primary);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <h3 style="font-size: 1.3rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 0.6rem;">
+            <i class="fa-solid fa-shield-halved" style="color: var(--color-primary);"></i>
+            Customer Online Payments & UPI Verification Queue
+          </h3>
+          <p style="font-size: 0.85rem; color: var(--color-text-muted); margin-top: 0.25rem;">
+            Inspect customer UTR references, verify banking transactions, prevent duplicate submissions and confirm orders.
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input type="text" id="pay-search-input" class="form-control" placeholder="Search Order / UTR / Customer..." style="width: 240px; font-size: 0.85rem;" onkeyup="filterPaymentsTable()">
+        </div>
+      </div>
+
+      <div class="data-table-wrap">
+        <table class="data-table" id="staff-payments-table">
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Customer</th>
+              <th>Exact Amount</th>
+              <th>Channel / Method</th>
+              <th>UTR / Reference ID</th>
+              <th>Status</th>
+              <th>Verification</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php if (empty($payments)): ?>
+              <tr>
+                <td colspan="8" style="text-align: center; color: var(--color-text-muted); padding: 2rem;">No online payment records found.</td>
+              </tr>
+            <?php else: ?>
+              <?php foreach ($payments as $p): ?>
+                <tr class="payment-row" data-status="<?= htmlspecialchars($p['status']) ?>" data-vstatus="<?= htmlspecialchars($p['verification_status']) ?>">
+                  <td>
+                    <strong>#<?= htmlspecialchars($p['order_number']) ?></strong><br>
+                    <span style="font-size: 0.72rem; color: var(--color-text-muted);"><?= date('d M, h:i A', strtotime($p['created_at'])) ?></span>
+                  </td>
+                  <td>
+                    <strong><?= htmlspecialchars($p['customer_name'] ?? 'Customer') ?></strong><br>
+                    <span style="font-size: 0.75rem; color: var(--color-text-muted);"><?= htmlspecialchars($p['customer_phone'] ?? '') ?></span>
+                  </td>
+                  <td>
+                    <span style="font-size: 1.05rem; font-weight: 800; color: var(--color-primary);">₹<?= number_format((float)$p['amount'], 2) ?></span>
+                  </td>
+                  <td>
+                    <span class="badge badge-primary" style="font-size: 0.75rem;"><?= strtoupper(str_replace('_', ' ', $p['payment_channel'])) ?></span>
+                  </td>
+                  <td>
+                    <?php if (!empty($p['utr_number'])): ?>
+                      <div style="font-family: monospace; font-weight: 800; color: #0e5b42; background: #ecfdf5; padding: 0.2rem 0.5rem; border-radius: 4px; display: inline-block;">
+                        <?= htmlspecialchars($p['utr_number']) ?>
+                      </div>
+                    <?php else: ?>
+                      <span style="font-family: monospace; font-size: 0.78rem; color: var(--color-text-muted);"><?= htmlspecialchars($p['transaction_reference']) ?></span>
+                    <?php endif; ?>
+                  </td>
+                  <td>
+                    <?php 
+                      $stClass = 'badge-warning';
+                      if ($p['status'] === 'paid') $stClass = 'badge-success';
+                      elseif ($p['status'] === 'failed') $stClass = 'badge-danger';
+                      elseif ($p['status'] === 'verification_pending') $stClass = 'badge-info';
+                    ?>
+                    <span class="badge <?= $stClass ?>"><?= strtoupper($p['status']) ?></span>
+                  </td>
+                  <td>
+                    <span class="badge" style="background: var(--color-surface-subtle); color: var(--color-text-main); font-size: 0.75rem;">
+                      <?= ucfirst(str_replace('_', ' ', $p['verification_status'])) ?>
+                    </span>
+                    <?php if (!empty($p['verified_by_name'])): ?>
+                      <div style="font-size: 0.7rem; color: var(--color-text-muted); margin-top: 0.2rem;">By: <?= htmlspecialchars($p['verified_by_name']) ?></div>
+                    <?php endif; ?>
+                  </td>
+                  <td>
+                    <?php if ($p['status'] !== 'paid'): ?>
+                      <div style="display: flex; gap: 0.4rem;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="adminVerifyPayment(<?= $p['id'] ?>, 'approve')">
+                          <i class="fa-solid fa-check"></i> Approve
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm" style="color: var(--color-danger); border-color: var(--color-danger);" onclick="adminVerifyPayment(<?= $p['id'] ?>, 'reject')">
+                          <i class="fa-solid fa-xmark"></i> Reject
+                        </button>
+                      </div>
+                    <?php else: ?>
+                      <span style="color: var(--color-success); font-weight: 700; font-size: 0.82rem;">
+                        <i class="fa-solid fa-circle-check"></i> Verified
+                      </span>
+                    <?php endif; ?>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
   <?php endif; ?>
 
   <!-- Module 3: Delivery Fleet Monitoring & Dispatch (Visible if delivery.fleet_monitor or Super Admin) -->
@@ -241,6 +345,47 @@ async function processPayout(settlementId) {
   } catch (err) {
     AgrivaApp.showToast('error', 'Error', err.message);
   }
+}
+
+async function adminVerifyPayment(paymentId, action) {
+  let notes = '';
+  if (action === 'reject') {
+    notes = prompt('Please enter rejection reason (e.g. UTR mismatch / invalid banking reference):');
+    if (notes === null) return; // User cancelled prompt
+  } else {
+    notes = prompt('Audit notes for verified approval (Optional):', 'Verified via Bank Account / UPI Ledger Statement');
+    if (notes === null) return;
+  }
+
+  try {
+    const res = await fetch('/api/payment/admin-verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        payment_id: paymentId,
+        action: action,
+        notes: notes
+      })
+    });
+    const data = await res.json();
+    if (data.success) {
+      AgrivaApp.showToast('success', action === 'approve' ? 'Payment Approved' : 'Payment Rejected', data.message);
+      setTimeout(() => location.reload(), 600);
+    } else {
+      AgrivaApp.showToast('error', 'Verification Error', data.message);
+    }
+  } catch (err) {
+    AgrivaApp.showToast('error', 'Network Error', err.message);
+  }
+}
+
+function filterPaymentsTable() {
+  const query = (document.getElementById('pay-search-input')?.value || '').toLowerCase();
+  const rows = document.querySelectorAll('#staff-payments-table tbody tr.payment-row');
+  rows.forEach(r => {
+    const text = r.textContent.toLowerCase();
+    r.style.display = text.includes(query) ? '' : 'none';
+  });
 }
 </script>
 

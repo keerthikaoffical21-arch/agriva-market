@@ -17,9 +17,12 @@ class AuthController {
 
         $res = Auth::attempt($identifier, $password);
         if ($res['success']) {
+            $emailSent = !empty($res['email_result']['sent']);
             Response::success('Login Successful! Welcome back.', 'உள்நுழைவு வெற்றிகரமாக முடிந்தது! நல்வரவு.', [
                 'user' => $res['user'],
-                'redirect' => $res['redirect']
+                'redirect' => $res['redirect'],
+                'email_sent' => $emailSent,
+                'email_to' => $emailSent ? ($res['user']['email'] ?? null) : null
             ]);
         } else {
             Response::error($res['message_en'], $res['message_ta'], [], 401);

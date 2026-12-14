@@ -20,59 +20,28 @@ require_once __DIR__ . '/../layout/header.php';
     <!-- Login Form -->
     <form id="login-form" onsubmit="handleLogin(event)">
       <div class="form-group">
-        <label class="form-label">Email Address or Phone Number</label>
+        <label class="form-label">Email, Phone, or Username</label>
         <div style="position: relative;">
-          <i class="fa-solid fa-envelope" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--color-text-light);"></i>
-          <input type="text" id="login-id" name="identifier" class="form-control" placeholder="admin@agriva.com or +919876500001" required style="padding-left: 2.75rem;">
+          <i class="fa-solid fa-user" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--color-text-light);"></i>
+          <input type="text" id="login-id" name="identifier" class="form-control" placeholder="Enter your email, phone, or username" required autofocus style="padding-left: 2.75rem;">
         </div>
       </div>
 
       <div class="form-group">
-        <label class="form-label" style="display: flex; justify-content: space-between;">
-          <span>Password</span>
-          <span style="font-size: 0.8rem; color: var(--color-text-muted);">Demo: password123</span>
-        </label>
+        <label class="form-label">Password</label>
         <div style="position: relative;">
           <i class="fa-solid fa-lock" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--color-text-light);"></i>
-          <input type="password" id="login-pwd" name="password" class="form-control" value="password123" required style="padding-left: 2.75rem;">
+          <input type="password" id="login-pwd" name="password" class="form-control" placeholder="Enter your password" required style="padding-left: 2.75rem;">
         </div>
       </div>
 
-      <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 0.5rem;" id="login-btn">
-        <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to AGRIVA
+      <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 1rem;" id="login-btn">
+        <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
       </button>
     </form>
 
-    <!-- 1-Click Demo Accounts Quick Selector -->
-    <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--color-border);">
-      <div style="font-size: 0.82rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.05em; text-align: center; margin-bottom: 1rem;">
-        Instant 1-Click Role Login
-      </div>
-
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="AgrivaApp.quickLogin('super_admin')">
-          <i class="fa-solid fa-crown" style="color: #d97706;"></i> Super Admin
-        </button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="AgrivaApp.quickLogin('farmer')">
-          <i class="fa-solid fa-tractor" style="color: var(--color-primary);"></i> Farmer (Selvam)
-        </button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="AgrivaApp.quickLogin('customer')">
-          <i class="fa-solid fa-basket-shopping" style="color: var(--color-sprout-dark);"></i> Customer
-        </button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="AgrivaApp.quickLogin('delivery_partner')">
-          <i class="fa-solid fa-motorcycle" style="color: var(--color-info);"></i> Delivery Partner
-        </button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="AgrivaApp.quickLogin('staff.ops@agriva.com')">
-          <i class="fa-solid fa-headset"></i> Staff: Ops
-        </button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="AgrivaApp.quickLogin('staff.finance@agriva.com')">
-          <i class="fa-solid fa-receipt"></i> Staff: Finance
-        </button>
-      </div>
-    </div>
-
     <!-- Register Link -->
-    <div style="text-align: center; margin-top: 1.75rem; font-size: 0.9rem; color: var(--color-text-muted);">
+    <div style="text-align: center; margin-top: 2rem; font-size: 0.9rem; color: var(--color-text-muted);">
       Don't have an account? 
       <a href="/register" style="font-weight: 700; color: var(--color-primary);">Register Now</a>
     </div>
@@ -96,9 +65,15 @@ async function handleLogin(e) {
     const data = await res.json();
 
     if (data.success) {
-      AgrivaApp.showToast('success', 'Welcome Back!', data.message);
+      const msg = data.email_sent && data.email_to
+        ? `${data.message} Login alert sent to ${data.email_to}.`
+        : data.message;
+      AgrivaApp.showToast('success', 'Welcome Back!', msg);
+      const urlParams = new URLSearchParams(window.location.search);
+      const nextUrl = urlParams.get('redirect');
+      const safeNext = (nextUrl && nextUrl.startsWith('/') && !nextUrl.startsWith('//')) ? nextUrl : null;
       setTimeout(() => {
-        window.location.href = data.redirect || '/';
+        window.location.href = safeNext || data.redirect || '/';
       }, 700);
     } else {
       AgrivaApp.showToast('error', 'Login Failed', data.message);

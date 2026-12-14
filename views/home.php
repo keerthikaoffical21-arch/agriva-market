@@ -20,6 +20,9 @@ $farmers = $db->query("
 
 <!-- 1. Hero Section -->
 <section class="hero-section">
+  <!-- DriftWall 3D Dynamic Farm Produce Wall -->
+  <div id="hero-drift-wall" class="hero-drift-wall-container"></div>
+
   <!-- Video/Backdrop Overlay -->
   <div class="container hero-content">
     <div class="hero-pill" data-i18n="hero_pill">
@@ -115,7 +118,6 @@ $farmers = $db->query("
               <?php if ($prod['is_organic']): ?>
                 <span class="badge badge-organic"><i class="fa-solid fa-leaf"></i> Organic</span>
               <?php endif; ?>
-              <span class="badge badge-fresh"><i class="fa-solid fa-clock"></i> <?= htmlspecialchars($prod['harvest_freshness_hours']) ?>h fresh</span>
             </div>
             <div class="product-farmer-tag">
               <i class="fa-solid fa-tractor"></i> <?= htmlspecialchars($currentLang === 'ta' && $prod['farm_name_ta'] ? $prod['farm_name_ta'] : $prod['farm_name']) ?>
@@ -150,24 +152,30 @@ $farmers = $db->query("
             </div>
 
             <div class="product-actions">
-              <button type="button" class="btn btn-outline btn-sm btn-add-to-cart" 
-                      style="flex: 1;"
-                      data-id="<?= $prod['id'] ?>" 
-                      data-title="<?= htmlspecialchars($currentLang === 'ta' ? $prod['title_ta'] : $prod['title_en']) ?>"
-                      data-price="<?= $prod['current_price'] ?>"
-                      data-unit="<?= htmlspecialchars($prod['unit']) ?>"
-                      data-image="<?= htmlspecialchars($prod['image_url']) ?>">
-                <i class="fa-solid fa-cart-plus"></i> <span data-i18n="add_to_cart">Add</span>
-              </button>
+              <?php if ($isLoggedIn): ?>
+                <button type="button" class="btn btn-outline btn-sm btn-add-to-cart" 
+                        style="flex: 1;"
+                        data-id="<?= $prod['id'] ?>" 
+                        data-title="<?= htmlspecialchars($currentLang === 'ta' ? $prod['title_ta'] : $prod['title_en']) ?>"
+                        data-price="<?= $prod['current_price'] ?>"
+                        data-unit="<?= htmlspecialchars($prod['unit']) ?>"
+                        data-image="<?= htmlspecialchars($prod['image_url']) ?>">
+                  <i class="fa-solid fa-cart-plus"></i> <span data-i18n="add_to_cart">Add</span>
+                </button>
 
-              <button type="button" class="btn btn-primary btn-sm btn-buy-now" 
-                      data-id="<?= $prod['id'] ?>" 
-                      data-title="<?= htmlspecialchars($currentLang === 'ta' ? $prod['title_ta'] : $prod['title_en']) ?>"
-                      data-price="<?= $prod['current_price'] ?>"
-                      data-unit="<?= htmlspecialchars($prod['unit']) ?>"
-                      data-image="<?= htmlspecialchars($prod['image_url']) ?>">
-                <span data-i18n="buy_now">Buy</span>
-              </button>
+                <button type="button" class="btn btn-primary btn-sm btn-buy-now" 
+                        data-id="<?= $prod['id'] ?>" 
+                        data-title="<?= htmlspecialchars($currentLang === 'ta' ? $prod['title_ta'] : $prod['title_en']) ?>"
+                        data-price="<?= $prod['current_price'] ?>"
+                        data-unit="<?= htmlspecialchars($prod['unit']) ?>"
+                        data-image="<?= htmlspecialchars($prod['image_url']) ?>">
+                  <span data-i18n="buy_now">Buy</span>
+                </button>
+              <?php else: ?>
+                <a href="/login?redirect=<?= urlencode($_SERVER['REQUEST_URI'] ?? '/') ?>" class="btn btn-outline btn-sm" style="width: 100%;">
+                  <i class="fa-solid fa-lock"></i> Login to Purchase
+                </a>
+              <?php endif; ?>
             </div>
           </div>
         </div>
@@ -248,7 +256,7 @@ $farmers = $db->query("
       <?php foreach ($farmers as $frm): ?>
         <div class="farmer-card">
           <div class="farmer-header">
-            <img src="<?= htmlspecialchars($frm['avatar_url'] ?: 'https://images.unsplash.com/photo-1595273670150-bd0c3c392e46?auto=format&fit=crop&w=200&q=80') ?>" alt="<?= htmlspecialchars($frm['farmer_name']) ?>" class="farmer-avatar">
+            <img src="<?= htmlspecialchars($frm['avatar_url'] ?: '/assets/images/farmers/farmer-selvam.jpg') ?>" alt="<?= htmlspecialchars($frm['farmer_name']) ?>" class="farmer-avatar">
             <div>
               <h4 class="farmer-name"><?= htmlspecialchars($frm['farmer_name']) ?></h4>
               <div class="farmer-location">

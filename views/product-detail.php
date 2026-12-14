@@ -31,7 +31,6 @@ $reviews = Review::getByProduct($productId);
           <?php if ($product['is_organic']): ?>
             <span class="badge badge-organic" style="font-size: 0.85rem; padding: 0.4rem 0.8rem;"><i class="fa-solid fa-leaf"></i> 100% Organic Certified</span>
           <?php endif; ?>
-          <span class="badge badge-fresh" style="font-size: 0.85rem; padding: 0.4rem 0.8rem;"><i class="fa-solid fa-clock"></i> <?= htmlspecialchars($product['harvest_freshness_hours']) ?>h freshness</span>
         </div>
       </div>
     </div>
@@ -83,33 +82,41 @@ $reviews = Review::getByProduct($productId);
         </p>
 
         <?php if ($product['is_available_today'] && $product['today_remaining_qty'] > 0): ?>
-          <div style="display: flex; gap: 1rem; align-items: center; margin-top: 1.5rem;">
-            <div style="display: flex; align-items: center; border: 1.5px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden;">
-              <button type="button" style="border: none; background: var(--color-surface-subtle); padding: 0.75rem 1rem; cursor: pointer; font-weight: 800;" onclick="let q = document.getElementById('product-qty'); if(q.value > 1) q.value--;">-</button>
-              <input type="number" id="product-qty" value="1" min="1" max="<?= $product['today_remaining_qty'] ?>" class="qty-input" data-id="<?= $product['id'] ?>" style="width: 55px; text-align: center; border: none; font-weight: 700; font-size: 1rem; outline: none;">
-              <button type="button" style="border: none; background: var(--color-surface-subtle); padding: 0.75rem 1rem; cursor: pointer; font-weight: 800;" onclick="let q = document.getElementById('product-qty'); if(q.value < <?= $product['today_remaining_qty'] ?>) q.value++;">+</button>
+          <?php if ($isLoggedIn): ?>
+            <div style="display: flex; gap: 1rem; align-items: center; margin-top: 1.5rem;">
+              <div style="display: flex; align-items: center; border: 1.5px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden;">
+                <button type="button" style="border: none; background: var(--color-surface-subtle); padding: 0.75rem 1rem; cursor: pointer; font-weight: 800;" onclick="let q = document.getElementById('product-qty'); if(q.value > 1) q.value--;">-</button>
+                <input type="number" id="product-qty" value="1" min="1" max="<?= $product['today_remaining_qty'] ?>" class="qty-input" data-id="<?= $product['id'] ?>" style="width: 55px; text-align: center; border: none; font-weight: 700; font-size: 1rem; outline: none;">
+                <button type="button" style="border: none; background: var(--color-surface-subtle); padding: 0.75rem 1rem; cursor: pointer; font-weight: 800;" onclick="let q = document.getElementById('product-qty'); if(q.value < <?= $product['today_remaining_qty'] ?>) q.value++;">+</button>
+              </div>
+
+              <button type="button" class="btn btn-outline btn-add-to-cart" 
+                      style="flex: 1; padding: 0.85rem;"
+                      data-id="<?= $product['id'] ?>" 
+                      data-title="<?= htmlspecialchars($currentLang === 'ta' ? $product['title_ta'] : $product['title_en']) ?>"
+                      data-price="<?= $product['current_price'] ?>"
+                      data-unit="<?= htmlspecialchars($product['unit']) ?>"
+                      data-image="<?= htmlspecialchars($product['image_url']) ?>">
+                <i class="fa-solid fa-cart-plus"></i> <span data-i18n="add_to_cart">Add to Cart</span>
+              </button>
+
+              <button type="button" class="btn btn-primary btn-buy-now" 
+                      style="flex: 1; padding: 0.85rem;"
+                      data-id="<?= $product['id'] ?>" 
+                      data-title="<?= htmlspecialchars($currentLang === 'ta' ? $product['title_ta'] : $product['title_en']) ?>"
+                      data-price="<?= $product['current_price'] ?>"
+                      data-unit="<?= htmlspecialchars($product['unit']) ?>"
+                      data-image="<?= htmlspecialchars($product['image_url']) ?>">
+                <span data-i18n="buy_now">Buy Now</span>
+              </button>
             </div>
-
-            <button type="button" class="btn btn-outline btn-add-to-cart" 
-                    style="flex: 1; padding: 0.85rem;"
-                    data-id="<?= $product['id'] ?>" 
-                    data-title="<?= htmlspecialchars($currentLang === 'ta' ? $product['title_ta'] : $product['title_en']) ?>"
-                    data-price="<?= $product['current_price'] ?>"
-                    data-unit="<?= htmlspecialchars($product['unit']) ?>"
-                    data-image="<?= htmlspecialchars($product['image_url']) ?>">
-              <i class="fa-solid fa-cart-plus"></i> <span data-i18n="add_to_cart">Add to Cart</span>
-            </button>
-
-            <button type="button" class="btn btn-primary btn-buy-now" 
-                    style="flex: 1; padding: 0.85rem;"
-                    data-id="<?= $product['id'] ?>" 
-                    data-title="<?= htmlspecialchars($currentLang === 'ta' ? $product['title_ta'] : $product['title_en']) ?>"
-                    data-price="<?= $product['current_price'] ?>"
-                    data-unit="<?= htmlspecialchars($product['unit']) ?>"
-                    data-image="<?= htmlspecialchars($product['image_url']) ?>">
-              <span data-i18n="buy_now">Buy Now</span>
-            </button>
-          </div>
+          <?php else: ?>
+            <div style="margin-top: 1.5rem;">
+              <a href="/login?redirect=<?= urlencode('/product/' . $product['id']) ?>" class="btn btn-primary" style="width: 100%; padding: 0.9rem; text-align: center;">
+                <i class="fa-solid fa-lock"></i> Login to Purchase This Harvest
+              </a>
+            </div>
+          <?php endif; ?>
         <?php endif; ?>
       </div>
 

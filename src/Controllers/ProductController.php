@@ -86,7 +86,7 @@ class ProductController {
             'unit' => $_POST['unit'] ?? 'kg',
             'unit_value' => $_POST['unit_value'] ?? '1 kg',
             'base_price' => $basePrice,
-            'image_url' => $_POST['image_url'] ?? 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80',
+            'image_url' => !empty($_POST['image_url']) ? $_POST['image_url'] : '/assets/images/products/tomatoes.jpg',
             'is_organic' => !empty($_POST['is_organic']),
             'available_qty' => (float)($_POST['available_qty'] ?? 25.0)
         ]);

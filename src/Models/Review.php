@@ -59,19 +59,19 @@ class Review {
         // Recalculate average farmer rating
         $db->prepare("
             UPDATE farmers 
-            SET rating = (SELECT AVG(rating) FROM reviews WHERE farmer_id = :fid),
-                reviews_count = (SELECT COUNT(*) FROM reviews WHERE farmer_id = :fid)
-            WHERE id = :fid
-        ")->execute([':fid' => $farmerId]);
+            SET rating = (SELECT AVG(rating) FROM reviews WHERE farmer_id = :fid_1),
+                reviews_count = (SELECT COUNT(*) FROM reviews WHERE farmer_id = :fid_2)
+            WHERE id = :fid_3
+        ")->execute([':fid_1' => $farmerId, ':fid_2' => $farmerId, ':fid_3' => $farmerId]);
 
         // Recalculate product rating if applicable
         if ($productId) {
             $db->prepare("
                 UPDATE products 
-                SET rating = (SELECT AVG(rating) FROM reviews WHERE product_id = :pid),
-                    reviews_count = (SELECT COUNT(*) FROM reviews WHERE product_id = :pid)
-                WHERE id = :pid
-            ")->execute([':pid' => $productId]);
+                SET rating = (SELECT AVG(rating) FROM reviews WHERE product_id = :pid_1),
+                    reviews_count = (SELECT COUNT(*) FROM reviews WHERE product_id = :pid_2)
+                WHERE id = :pid_3
+            ")->execute([':pid_1' => $productId, ':pid_2' => $productId, ':pid_3' => $productId]);
         }
 
         Auth::logAudit(Auth::id(), 'SUBMIT_REVIEW', 'reviews', $reviewId, ['rating' => $rating]);

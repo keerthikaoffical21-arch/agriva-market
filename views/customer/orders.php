@@ -45,8 +45,13 @@ $orders = Order::getByCustomer($customerId);
               </div>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 1rem;">
-              <span class="badge <?= $ord['order_status'] === 'completed' ? 'badge-success' : ($ord['order_status'] === 'out_for_delivery' ? 'badge-warning' : 'badge-info') ?>" style="font-size: 0.9rem; padding: 0.4rem 0.9rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <?php if ($ord['payment_method'] === 'online_card_upi' && $ord['payment_status'] !== 'paid'): ?>
+                <a href="/payment?order_id=<?= $ord['id'] ?>" class="btn btn-accent btn-sm">
+                  <i class="fa-solid fa-credit-card"></i> Pay Now (₹<?= number_format($ord['total_amount'], 2) ?>)
+                </a>
+              <?php endif; ?>
+              <span class="badge <?= $ord['order_status'] === 'completed' ? 'badge-success' : ($ord['order_status'] === 'out_for_delivery' ? 'badge-warning' : 'badge-info') ?>" style="font-size: 0.85rem; padding: 0.35rem 0.8rem;">
                 <?= ucfirst(str_replace('_', ' ', $ord['order_status'])) ?>
               </span>
               <a href="/orders/<?= $ord['id'] ?>" class="btn btn-primary btn-sm">

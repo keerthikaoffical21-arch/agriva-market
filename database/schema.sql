@@ -28,7 +28,6 @@ DROP TABLE IF EXISTS permissions;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS roles;
 DROP TABLE IF EXISTS system_settings;
-SET FOREIGN_KEY_CHECKS = 1;
 
 -- 1. Roles & Permissions
 CREATE TABLE roles (
@@ -251,7 +250,7 @@ CREATE TABLE orders (
     tax_amount DECIMAL(10, 2) DEFAULT 0.00,
     total_amount DECIMAL(10, 2) NOT NULL,
     payment_method ENUM('online_card_upi', 'cash_on_delivery', 'direct_farmer_pickup') NOT NULL,
-    payment_status ENUM('pending', 'paid', 'failed', 'refunded') DEFAULT 'pending',
+    payment_status ENUM('pending', 'initiated', 'verification_pending', 'paid', 'failed', 'cancelled', 'refunded') DEFAULT 'pending',
     order_status ENUM('placed', 'confirmed', 'ready_for_dispatch', 'out_for_delivery', 'ready_for_pickup', 'completed', 'cancelled') DEFAULT 'placed',
     cancellation_reason TEXT DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -335,14 +334,26 @@ CREATE TABLE payments (
     id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL,
     transaction_reference VARCHAR(100) UNIQUE,
-    payment_channel ENUM('gateway_simulated', 'cash_on_delivery', 'direct_farmer_cash_upi') NOT NULL,
+    payment_channel ENUM('upi_qr', 'gateway_simulated', 'cash_on_delivery', 'direct_farmer_cash_upi', 'card', 'netbanking') NOT NULL,
+    payment_method VARCHAR(50) DEFAULT 'upi_qr',
     amount DECIMAL(10, 2) NOT NULL,
     currency VARCHAR(10) DEFAULT 'INR',
-    status ENUM('initiated', 'successful', 'failed', 'refunded') DEFAULT 'initiated',
+    status ENUM('pending', 'initiated', 'verification_pending', 'paid', 'failed', 'cancelled', 'refunded') DEFAULT 'pending',
+    verification_status ENUM('unverified', 'pending_verification', 'verified', 'rejected') DEFAULT 'unverified',
+    utr_number VARCHAR(100) DEFAULT NULL,
+    payer_name VARCHAR(150) DEFAULT NULL,
+    payer_vpa VARCHAR(100) DEFAULT NULL,
+    gateway_order_id VARCHAR(100) DEFAULT NULL,
+    gateway_payment_id VARCHAR(100) DEFAULT NULL,
     gateway_response JSON DEFAULT NULL,
+    verified_by_user_id INT DEFAULT NULL,
+    verified_at DATETIME DEFAULT NULL,
+    admin_notes TEXT DEFAULT NULL,
     paid_at DATETIME DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+    FOREIGN KEY (verified_by_user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE settlements (
@@ -427,3 +438,5 @@ CREATE INDEX idx_orders_customer ON orders(customer_id, created_at);
 CREATE INDEX idx_farmer_orders_farmer ON farmer_orders(farmer_id, status);
 CREATE INDEX idx_deliveries_status ON deliveries(delivery_status, delivery_partner_id);
 CREATE INDEX idx_notifications_user ON notifications(user_id, is_read);
+
+SET FOREIGN_KEY_CHECKS = 1;
