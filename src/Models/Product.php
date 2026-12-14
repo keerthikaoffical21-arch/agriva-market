@@ -25,21 +25,17 @@ class Product {
                 $countTotal = (int)$db->query("SELECT COUNT(*) FROM product_daily_availability")->fetchColumn();
                 if ($countTotal > 0) {
                     $db->exec("
-                        INSERT INTO product_daily_availability (product_id, availability_date, daily_price, available_qty, remaining_qty, is_available, harvest_time_notes, harvest_time_notes_ta)
+                        INSERT IGNORE INTO product_daily_availability (product_id, availability_date, daily_price, available_qty, remaining_qty, is_available, harvest_time_notes, harvest_time_notes_ta)
                         SELECT product_id, CURDATE(), daily_price, available_qty, available_qty, 1, harvest_time_notes, harvest_time_notes_ta
                         FROM product_daily_availability
                         WHERE availability_date = (SELECT MAX(availability_date) FROM product_daily_availability)
-                        ON DUPLICATE KEY UPDATE 
-                            remaining_qty = VALUES(remaining_qty),
-                            is_available = 1
                     ");
                 } else {
                     // Seed from base products
                     $db->exec("
-                        INSERT INTO product_daily_availability (product_id, availability_date, daily_price, available_qty, remaining_qty, is_available, harvest_time_notes, harvest_time_notes_ta)
+                        INSERT IGNORE INTO product_daily_availability (product_id, availability_date, daily_price, available_qty, remaining_qty, is_available, harvest_time_notes, harvest_time_notes_ta)
                         SELECT id, CURDATE(), base_price, 50.00, 50.00, 1, 'Harvested Fresh Today', 'இன்று புதியதாக அறுவடை செய்யப்பட்டது'
                         FROM products
-                        ON DUPLICATE KEY UPDATE is_available = 1
                     ");
                 }
             }
@@ -227,32 +223,50 @@ class Product {
         $harvestNotesEn = $data['harvest_time_notes'] ?? 'Harvested Fresh Today';
         $harvestNotesTa = $data['harvest_time_notes_ta'] ?? 'இன்று புதியதாக அறுவடை செய்யப்பட்டது';
 
-        // Check if row already exists for today
-        $stmt = $db->prepare("
-            INSERT INTO product_daily_availability 
-                (product_id, availability_date, daily_price, available_qty, remaining_qty, is_available, harvest_time_notes, harvest_time_notes_ta)
-            VALUES 
-                (:pid, :date, :price, :qty, :rem_qty, :avail, :notes_en, :notes_ta)
-            ON DUPLICATE KEY UPDATE
-                daily_price = VALUES(daily_price),
-                available_qty = VALUES(available_qty),
-                remaining_qty = VALUES(available_qty),
-                is_available = VALUES(is_available),
-                harvest_time_notes = VALUES(harvest_time_notes),
-                harvest_time_notes_ta = VALUES(harvest_time_notes_ta),
-                updated_at = NOW()
-        ");
+        // Check if row already exists for today (compatible with MySQL & all SQLite versions)
+        $existStmt = $db->prepare("SELECT id FROM product_daily_availability WHERE product_id = :pid AND availability_date = :date LIMIT 1");
+        $existStmt->execute([':pid' => $productId, ':date' => $today]);
+        $existingId = $existStmt->fetchColumn();
 
-        $stmt->execute([
-            ':pid' => $productId,
-            ':date' => $today,
-            ':price' => $dailyPrice,
-            ':qty' => $availableQty,
-            ':rem_qty' => $availableQty,
-            ':avail' => $isAvailable,
-            ':notes_en' => $harvestNotesEn,
-            ':notes_ta' => $harvestNotesTa
-        ]);
+        if ($existingId) {
+            $stmt = $db->prepare("
+                UPDATE product_daily_availability
+                SET daily_price = :price,
+                    available_qty = :qty,
+                    remaining_qty = :rem_qty,
+                    is_available = :avail,
+                    harvest_time_notes = :notes_en,
+                    harvest_time_notes_ta = :notes_ta,
+                    updated_at = NOW()
+                WHERE id = :id
+            ");
+            $stmt->execute([
+                ':price' => $dailyPrice,
+                ':qty' => $availableQty,
+                ':rem_qty' => $availableQty,
+                ':avail' => $isAvailable,
+                ':notes_en' => $harvestNotesEn,
+                ':notes_ta' => $harvestNotesTa,
+                ':id' => (int)$existingId
+            ]);
+        } else {
+            $stmt = $db->prepare("
+                INSERT INTO product_daily_availability 
+                    (product_id, availability_date, daily_price, available_qty, remaining_qty, is_available, harvest_time_notes, harvest_time_notes_ta)
+                VALUES 
+                    (:pid, :date, :price, :qty, :rem_qty, :avail, :notes_en, :notes_ta)
+            ");
+            $stmt->execute([
+                ':pid' => $productId,
+                ':date' => $today,
+                ':price' => $dailyPrice,
+                ':qty' => $availableQty,
+                ':rem_qty' => $availableQty,
+                ':avail' => $isAvailable,
+                ':notes_en' => $harvestNotesEn,
+                ':notes_ta' => $harvestNotesTa
+            ]);
+        }
 
         Auth::logAudit(Auth::id(), 'UPDATE_DAILY_AVAILABILITY', 'product_daily_availability', $productId, [
             'date' => $today,
@@ -277,6 +291,11 @@ class Product {
                 (:fid, :cid, :ten, :tta, :den, :dta, :unit, :uval, :price, :img, :org, :fresh, :shelf, :store, :minq, :maxq, 'active')
         ");
 
+        $imgUrl = trim((string)($data['image_url'] ?? ''));
+        if (empty($imgUrl) || preg_match('/^[a-zA-Z]:[\\\\\/]/', $imgUrl) || (!str_starts_with($imgUrl, '/') && !preg_match('/^https?:\/\//i', $imgUrl))) {
+            $imgUrl = '/assets/images/products/tomatoes.jpg';
+        }
+
         $stmt->execute([
             ':fid' => $farmerId,
             ':cid' => $data['category_id'],
@@ -287,7 +306,7 @@ class Product {
             ':unit' => $data['unit'] ?? 'kg',
             ':uval' => $data['unit_value'] ?? '1 kg',
             ':price' => $data['base_price'],
-            ':img' => !empty($data['image_url']) ? $data['image_url'] : '/assets/images/products/tomatoes.jpg',
+            ':img' => $imgUrl,
             ':org' => !empty($data['is_organic']) ? 1 : 0,
             ':fresh' => $data['harvest_freshness_hours'] ?? 24,
             ':shelf' => $data['shelf_life_days'] ?? 3,

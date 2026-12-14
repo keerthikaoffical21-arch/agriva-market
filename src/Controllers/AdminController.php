@@ -184,12 +184,15 @@ class AdminController {
         }
 
         $db = Database::getConnection();
-        $stmt = $db->prepare("
-            INSERT INTO system_settings (setting_key, setting_value, description)
-            VALUES (:key, :val, :desc)
-            ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW()
-        ");
-        $stmt->execute([':key' => $key, ':val' => $value, ':desc' => $description]);
+        $existsStmt = $db->prepare("SELECT setting_key FROM system_settings WHERE setting_key = :key LIMIT 1");
+        $existsStmt->execute([':key' => $key]);
+        if ($existsStmt->fetchColumn()) {
+            $stmt = $db->prepare("UPDATE system_settings SET setting_value = :val, updated_at = NOW() WHERE setting_key = :key");
+            $stmt->execute([':val' => $value, ':key' => $key]);
+        } else {
+            $stmt = $db->prepare("INSERT INTO system_settings (setting_key, setting_value, description) VALUES (:key, :val, :desc)");
+            $stmt->execute([':key' => $key, ':val' => $value, ':desc' => $description]);
+        }
 
         Auth::logAudit(Auth::id(), 'UPDATE_SETTING', 'system_settings', null, ['key' => $key, 'new_value' => $value]);
         Response::success('Setting saved successfully!', 'அமைவு வெற்றிகரமாக மாற்றப்பட்டது!');
