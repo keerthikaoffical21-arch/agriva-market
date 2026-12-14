@@ -2,6 +2,7 @@
 namespace Agriva\Controllers;
 
 use Agriva\Core\Auth;
+use Agriva\Core\Database;
 use Agriva\Core\Response;
 use Agriva\Models\Product;
 use Agriva\Models\Review;
@@ -32,13 +33,22 @@ class ProductController {
         Response::json(['success' => true, 'product' => $product, 'reviews' => $reviews]);
     }
 
+    private function resolveFarmerId(): int {
+        $user = Auth::user();
+        $farmerId = (int)($user['farmer_profile']['id'] ?? ($_POST['farmer_id'] ?? 0));
+        if ($farmerId <= 0 && Auth::role() === 'super_admin') {
+            $db = Database::getConnection();
+            $farmerId = (int)$db->query("SELECT id FROM farmers ORDER BY id ASC LIMIT 1")->fetchColumn();
+        }
+        return $farmerId;
+    }
+
     public function updateDailyAvailability(): void {
         if (!Auth::isLoggedIn() || !Auth::hasRole(['farmer', 'super_admin'])) {
             Response::error('Unauthorized.', 'அனுமதி இல்லை.', [], 403);
         }
 
-        $user = Auth::user();
-        $farmerId = $user['farmer_profile']['id'] ?? (int)($_POST['farmer_id'] ?? 0);
+        $farmerId = $this->resolveFarmerId();
         $productId = (int)($_POST['product_id'] ?? 0);
 
         if (!$productId || !$farmerId) {
@@ -65,8 +75,10 @@ class ProductController {
             Response::error('Unauthorized.', 'அனுமதி இல்லை.', [], 403);
         }
 
-        $user = Auth::user();
-        $farmerId = $user['farmer_profile']['id'] ?? (int)($_POST['farmer_id'] ?? 0);
+        $farmerId = $this->resolveFarmerId();
+        if ($farmerId <= 0) {
+            Response::error('Farmer profile not found.', 'விவசாயி கணக்கு கிடைக்கவில்லை.');
+        }
 
         $titleEn = trim($_POST['title_en'] ?? '');
         $titleTa = trim($_POST['title_ta'] ?? '');

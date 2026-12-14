@@ -67,7 +67,7 @@ class Product {
             FROM products p
             JOIN categories c ON p.category_id = c.id
             JOIN farmers f ON p.farmer_id = f.id
-            JOIN farms fm ON fm.farmer_id = f.id
+            LEFT JOIN farms fm ON fm.farmer_id = f.id
             LEFT JOIN product_daily_availability pda 
                 ON pda.product_id = p.id AND pda.availability_date = :today
             WHERE p.status = 'active'
